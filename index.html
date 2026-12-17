@@ -1,14 +1,262 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Physics School</title>
-  <link rel="stylesheet" href="css/style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Physics School</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#141a3a;--bulb:#ffc83d;--cyan:#43d9ff;--coral:#ff6b6b;--ink:#1d2147}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:"Fredoka",system-ui,sans-serif;color:#fff;background:var(--night);overflow:hidden;touch-action:none;transition:background 1s}
+body.lit{background:linear-gradient(160deg,#ffe9a8,#bfe9ff);color:var(--ink)}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+#scene{position:fixed;inset:0;width:100%;height:100%;filter:brightness(.25) saturate(.3);transition:filter 1.2s}
+body.lit #scene{filter:none}
+#rope{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.hint{position:fixed;left:0;right:0;top:46%;text-align:center;z-index:3;transition:opacity .6s}
+body.lit .hint{opacity:0;pointer-events:none}
+.hint p{font-size:1.6rem;animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+main{position:relative;z-index:2;height:100%;display:flex;align-items:center;padding:0 8vw;opacity:0;visibility:hidden;transition:opacity .9s .5s}
+body.lit main{opacity:1;visibility:visible}
+.wrap{max-width:540px;width:100%}
+h1{font-size:clamp(2.6rem,8vw,5rem);line-height:1;font-weight:700}
+.lead{font-size:1.3rem;margin:16px 0 28px;max-width:28ch}
+.btn{font:inherit;font-weight:600;font-size:1.15rem;padding:14px 28px;border:0;border-radius:999px;background:var(--coral);color:#fff;cursor:pointer;box-shadow:0 6px 0 #c94a4a;transition:transform .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c94a4a}
+.btn.small{font-size:.95rem;padding:8px 18px;background:#fff3;box-shadow:none;margin-top:14px}
+.link{font:inherit;background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;margin:18px 0 0 6px;font-size:1rem}
+.card{background:#fff;color:var(--ink);border-radius:28px;padding:24px;box-shadow:0 12px 40px #1d214733}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;font:inherit;font-weight:600;padding:10px;border:0;border-radius:14px;background:#eef1ff;color:var(--ink);cursor:pointer}
+.tabs button.on{background:var(--ink);color:#fff}
+.card input{width:100%;font:inherit;padding:12px 14px;margin:6px 0;border:2px solid #d9def5;border-radius:14px}
+#msg{min-height:1.4em;margin:8px 0;color:#c0392b}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tile{display:block;padding:26px 14px;border-radius:26px;text-align:center;font-size:1.3rem;font-weight:700;color:var(--ink);text-decoration:none;transition:transform .15s}
+.tile:hover{transform:rotate(-2deg) scale(1.04)}
+.t1{background:#ffd34d}.t2{background:#7be7ff}.t3{background:#ffa3a3}.t4{background:#b9f08a}
+@media(prefers-reduced-motion:reduce){.hint p{animation:none}.tile:hover{transform:none}}
+</style>
 </head>
 <body>
-  <h1>Physics School</h1>
-  <p>The site is working!</p>
-  <a href="login.html">Student login</a>
+<canvas id="scene"></canvas>
+<canvas id="rope"></canvas>
+
+<div class="hint">
+  <p>Pull the cord to turn on the light</p>
+  <button class="btn small" id="skip">or press here</button>
+</div>
+
+<main><div class="wrap">
+
+  <section id="guest">
+    <h1>Physics School</h1>
+    <p class="lead">Add sand. Add fire. Watch it turn into glass.</p>
+    <button class="btn" id="start">Start playing</button>
+    <button class="link" id="haveAcc">I already have an account</button>
+  </section>
+
+  <section id="auth" class="card" style="display:none">
+    <div class="tabs">
+      <button id="tSign" class="on">New account</button>
+      <button id="tLogin">Log in</button>
+    </div>
+    <div id="nameRow"><input id="name" placeholder="Your name" autocomplete="name"></div>
+    <input id="email" type="email" placeholder="Email" autocomplete="email">
+    <input id="pw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+    <p id="msg"></p>
+    <button class="btn" id="go">Create my account</button>
+  </section>
+
+  <section id="hub" style="display:none">
+    <h1 id="hi"></h1>
+    <p class="lead">What do you want to do today?</p>
+    <div class="tiles">
+      <a class="tile t1" href="lessons.html">📚 Lessons</a>
+      <a class="tile t2" href="experiment.html">🧪 Science lab</a>
+      <a class="tile t3" href="grades.html">⭐ My grades</a>
+      <a class="tile t4" id="tTeacher" href="teacher.html" style="display:none">🧑‍🏫 Teacher</a>
+    </div>
+    <button class="link" id="out">Log out</button>
+  </section>
+
+</div></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/auth.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const speed = calm ? 0.2 : 1;
+let lit = false;
+function setLit(v){ lit = v; document.body.classList.toggle("lit", v); }
+
+/* ---------- Pull cord (Verlet rope) ---------- */
+const rc = $("rope"), rctx = rc.getContext("2d");
+const N = 16, L = 20, REST = (N - 1) * L;
+let W, H, pts = [], dragging = false, ptr = {x:0, y:0};
+
+function sizeRope(){
+  W = rc.width = innerWidth; H = rc.height = innerHeight;
+  const ax = W * 0.9; pts = [];
+  for (let i = 0; i < N; i++) pts.push({x:ax, y:i*L, px:ax, py:i*L});
+}
+function stepRope(){
+  const ax = W * 0.9;
+  for (let i = 1; i < N; i++){
+    const p = pts[i], vx = (p.x-p.px)*0.99, vy = (p.y-p.py)*0.99;
+    p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + 0.6;
+  }
+  for (let it = 0; it < 10; it++){
+    pts[0].x = ax; pts[0].y = 0;
+    for (let i = 0; i < N-1; i++){
+      const a = pts[i], b = pts[i+1];
+      const dx = b.x-a.x, dy = b.y-a.y, d = Math.hypot(dx,dy) || 1, f = (d-L)/d;
+      if (i === 0){ b.x -= dx*f; b.y -= dy*f; }
+      else { a.x += dx*f*.5; a.y += dy*f*.5; b.x -= dx*f*.5; b.y -= dy*f*.5; }
+    }
+    if (dragging){ const k = pts[N-1]; k.x = ptr.x; k.y = ptr.y; }
+  }
+}
+function drawRope(){
+  rctx.clearRect(0,0,W,H);
+  rctx.lineWidth = 4; rctx.lineCap = "round";
+  rctx.strokeStyle = lit ? "#1d2147" : "#ffd98a";
+  rctx.beginPath(); rctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < N; i++) rctx.lineTo(pts[i].x, pts[i].y);
+  rctx.stroke();
+  const k = pts[N-1];
+  rctx.fillStyle = "#ff6b6b"; rctx.beginPath(); rctx.arc(k.x, k.y, 14, 0, 7); rctx.fill();
+}
+let tx = 0, ty = 0;
+addEventListener("pointerdown", (e) => {
+  const k = pts[N-1];
+  if (Math.hypot(e.clientX-k.x, e.clientY-k.y) < 44) dragging = true;
+});
+addEventListener("pointermove", (e) => {
+  tx = e.clientX/innerWidth - .5; ty = e.clientY/innerHeight - .5;
+  if (!dragging) return;
+  const ax = W*0.9, dx = e.clientX-ax, dy = e.clientY, d = Math.hypot(dx,dy), m = REST*1.2;
+  const s = d > m ? m/d : 1;
+  ptr = {x: ax+dx*s, y: dy*s};
+});
+addEventListener("pointerup", () => {
+  if (!dragging) return;
+  dragging = false;
+  if (pts[N-1].y > REST + 40) setLit(!lit);
+});
+$("skip").onclick = () => setLit(true);
+
+/* ---------- 3D atom (Three.js) ---------- */
+let renderer, scene3, cam, atom, dust, electrons = [];
+function initScene(){
+  try {
+    renderer = new THREE.WebGLRenderer({canvas:$("scene"), antialias:true, alpha:true});
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    scene3 = new THREE.Scene();
+    cam = new THREE.PerspectiveCamera(50, 1, .1, 100); cam.position.z = 8;
+    scene3.add(new THREE.AmbientLight(0xffffff, .7));
+    const pl = new THREE.PointLight(0xffffff, 1.2); pl.position.set(4,4,6); scene3.add(pl);
+
+    atom = new THREE.Group(); scene3.add(atom);
+    atom.add(new THREE.Mesh(
+      new THREE.IcosahedronGeometry(.7, 1),
+      new THREE.MeshStandardMaterial({color:0xff6b6b, flatShading:true, roughness:.4})
+    ));
+    [[0.3,0],[1.2,.6],[-1.0,-.9]].forEach(([a,b], i) => {
+      const g = new THREE.Group(); g.rotation.set(a, 0, b); atom.add(g);
+      const r = 2.1 + i*.35;
+      g.add(new THREE.Mesh(new THREE.TorusGeometry(r,.025,8,90),
+        new THREE.MeshBasicMaterial({color:0x43d9ff, transparent:true, opacity:.6})));
+      const e = new THREE.Mesh(new THREE.SphereGeometry(.17,16,16),
+        new THREE.MeshStandardMaterial({color:0xffc83d, emissive:0xffa800, emissiveIntensity:.6}));
+      g.add(e); electrons.push({e, r, a:i*2.1, s:.018+i*.006});
+    });
+
+    const n = 260, pos = new Float32Array(n*3);
+    for (let i = 0; i < n*3; i++) pos[i] = (Math.random()-.5) * (i%3 === 2 ? 8 : 22);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    dust = new THREE.Points(geo, new THREE.PointsMaterial({color:0x7a8cff, size:.06, transparent:true, opacity:.8}));
+    scene3.add(dust);
+    sizeScene();
+  } catch (err) { renderer = null; }
+}
+function sizeScene(){
+  if (!renderer) return;
+  renderer.setSize(innerWidth, innerHeight, false);
+  cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix();
+  const wide = innerWidth > 800;
+  atom.position.x = wide ? 3 : 0; atom.scale.setScalar(wide ? 1 : .7);
+}
+addEventListener("resize", () => { sizeRope(); sizeScene(); });
+
+let t = 0;
+function loop(){
+  t += .016;
+  stepRope(); drawRope();
+  if (renderer){
+    electrons.forEach(o => {
+      o.a += o.s*speed;
+      o.e.position.set(Math.cos(o.a)*o.r, Math.sin(o.a)*o.r, 0);
+    });
+    atom.rotation.y = t*.3*speed + tx*.8;
+    atom.rotation.x = ty*.5;
+    dust.rotation.y = t*.02*speed;
+    renderer.render(scene3, cam);
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ---------- Welcome, login, menu ---------- */
+let mode = "signup";
+function tab(m){
+  mode = m;
+  $("tSign").classList.toggle("on", m === "signup");
+  $("tLogin").classList.toggle("on", m === "login");
+  $("nameRow").style.display = m === "signup" ? "block" : "none";
+  $("go").textContent = m === "signup" ? "Create my account" : "Log in";
+  $("msg").textContent = "";
+}
+function openAuth(m){ $("guest").style.display = "none"; $("auth").style.display = "block"; tab(m); }
+$("start").onclick = () => openAuth("signup");
+$("haveAcc").onclick = () => openAuth("login");
+$("tSign").onclick = () => tab("signup");
+$("tLogin").onclick = () => tab("login");
+
+$("go").onclick = async () => {
+  $("msg").textContent = "One moment...";
+  const email = $("email").value.trim(), pw = $("pw").value;
+  const err = mode === "signup"
+    ? await signUp($("name").value.trim(), email, pw)
+    : await login(email, pw);
+  if (err){
+    $("msg").textContent = /api key/i.test(err.message)
+      ? "The Supabase key in js/supabase.js is missing or wrong."
+      : err.message;
+    return;
+  }
+  showHub();
+};
+
+async function showHub(){
+  const { data } = await db.auth.getSession();
+  if (!data.session) return;
+  const p = await getProfile(data.session.user.id);
+  setLit(true);
+  $("guest").style.display = "none"; $("auth").style.display = "none"; $("hub").style.display = "block";
+  $("hi").textContent = "Hi " + ((p && p.full_name) || "scientist") + "!";
+  if (p && (p.role === "teacher" || p.role === "admin")) $("tTeacher").style.display = "";
+}
+$("out").onclick = async () => { await db.auth.signOut(); location.reload(); };
+
+sizeRope(); initScene(); loop();
+showHub();
+</script>
 </body>
 </html>

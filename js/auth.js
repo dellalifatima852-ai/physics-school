@@ -14,14 +14,14 @@ async function login(email, password) {
 
 async function logout() {
   await db.auth.signOut();
-  window.location.href = "login.html";
+  window.location.href = "index.html";
 }
 
 // Call this at the top of every protected page
 async function requireLogin() {
   const { data } = await db.auth.getSession();
   if (!data.session) {
-    window.location.href = "login.html";
+    window.location.href = "index.html";
     return null;
   }
   return data.session.user;
