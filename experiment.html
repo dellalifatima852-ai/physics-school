@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab - Physics School</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="nav"></div>
+  <h1>Science Lab 🧪</h1>
+
+  <div class="card">
+    <select id="expSelect"></select>
+    <p id="expDesc">Loading...</p>
+
+    <h3>1. Choose ingredients (max 2)</h3>
+    <div id="items" class="shelf"></div>
+
+    <h3>2. Choose a tool</h3>
+    <div id="tools" class="shelf"></div>
+
+    <div id="beaker" class="beaker">Your beaker is empty</div>
+
+    <div style="text-align:center">
+      <button onclick="runExperiment()">Run experiment</button>
+      <button class="secondary" onclick="clearLab()">Clear</button>
+    </div>
+
+    <div id="result"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/lab.js"></script>
+  <script>
+    renderNav();
+    initLab();
+  </script>
+</body>
+</html>
